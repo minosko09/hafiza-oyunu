@@ -1,0 +1,978 @@
+```html
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#fff4df">
+<title>Minik Hafıza - Memory Game</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+:root {
+    --bg: #fff4df;
+    --purple: #8063d9;
+    --pink: #ff8eae;
+    --blue: #76c9ed;
+    --green: #8bd8a2;
+    --text: #45385d;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Trebuchet MS", Arial, sans-serif;
+    text-align: center;
+    overflow-x: hidden;
+}
+
+button, select {
+    font: inherit;
+}
+
+.screen {
+    display: none;
+    min-height: 100vh;
+    padding: 20px 12px;
+}
+
+.screen.active {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+h1 {
+    font-size: clamp(30px, 7vw, 48px);
+    margin: 15px 0 5px;
+    color: var(--purple);
+}
+
+.subtitle {
+    font-size: 17px;
+    margin: 8px 0 24px;
+}
+
+.mascot {
+    font-size: 75px;
+    margin-top: 15px;
+}
+
+.levels {
+    width: min(100%, 420px);
+    display: grid;
+    gap: 14px;
+}
+
+.level-btn {
+    border: 0;
+    border-radius: 22px;
+    padding: 19px;
+    background: white;
+    color: var(--text);
+    font-size: 22px;
+    font-weight: bold;
+    box-shadow: 0 5px 0 #e4d5f4;
+    cursor: pointer;
+    transition: transform .15s;
+}
+
+.level-btn:active {
+    transform: translateY(4px);
+    box-shadow: none;
+}
+
+.level-btn small {
+    display: block;
+    font-size: 13px;
+    font-weight: normal;
+    margin-top: 5px;
+}
+
+.topbar {
+    width: min(100%, 850px);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin: 5px auto 12px;
+}
+
+.small-btn {
+    border: 0;
+    border-radius: 13px;
+    background: white;
+    color: var(--purple);
+    padding: 10px 13px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.stats {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 5px 0 13px;
+}
+
+.stat {
+    background: white;
+    border-radius: 14px;
+    padding: 9px 15px;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+#board {
+    width: min(96vw, 760px);
+    display: grid;
+    gap: clamp(4px, 1vw, 9px);
+    margin: 0 auto;
+    touch-action: manipulation;
+}
+
+.card {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    min-width: 0;
+    border: 0;
+    border-radius: clamp(5px, 2vw, 15px);
+    background: var(--blue);
+    box-shadow: 0 3px 0 #55a7d0;
+    padding: 0;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    container-type: inline-size;
+    transition: transform .15s, background .2s;
+}
+
+.card:active {
+    transform: scale(.94);
+}
+
+.card-inner {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.card-back {
+    font-size: 60cqw;
+    color: white;
+    line-height: 1;
+}
+
+.card-front {
+    display: none;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    background: white;
+    border-radius: inherit;
+    line-height: 1;
+}
+
+.card-front .picture {
+    font-family: "Apple Color Emoji", "Segoe UI Emoji",
+                 "Noto Color Emoji", sans-serif;
+    font-size: 76cqw;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+}
+
+.card.open .card-back,
+.card.matched .card-back {
+    display: none;
+}
+
+.card.open .card-front,
+.card.matched .card-front {
+    display: flex;
+}
+
+.card.open {
+    background: white;
+    box-shadow: 0 3px 0 #e3d7f5;
+}
+
+.card.matched {
+    background: var(--green);
+    box-shadow: 0 3px 0 #64b87e;
+    cursor: default;
+}
+
+.card.matched .card-front {
+    background: #e4ffe9;
+}
+
+.bottom-area {
+    width: min(100%, 500px);
+    margin: 20px auto 15px;
+}
+
+.category-label {
+    font-weight: bold;
+    margin-bottom: 8px;
+    display: block;
+}
+
+#category {
+    width: 100%;
+    padding: 13px;
+    border: 2px solid #e0d3f6;
+    border-radius: 14px;
+    background: white;
+    color: var(--text);
+    font-size: 17px;
+    font-weight: bold;
+    outline: none;
+}
+
+.hint {
+    font-size: 13px;
+    opacity: .8;
+    margin-top: 10px;
+}
+
+#message {
+    font-size: 21px;
+    font-weight: bold;
+    color: #6caa70;
+    margin: 12px 0;
+    min-height: 28px;
+}
+
+.game-buttons {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 10px 0;
+}
+
+.action-btn {
+    background: var(--pink);
+    color: white;
+    border: 0;
+    padding: 12px 19px;
+    border-radius: 14px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.action-btn.secondary {
+    background: var(--purple);
+}
+
+@media(max-width: 420px) {
+    .screen {
+        padding: 12px 5px;
+    }
+
+    #board {
+        width: 97vw;
+        gap: 3px;
+    }
+
+    .topbar {
+        padding: 0 5px;
+    }
+
+    .stat {
+        padding: 8px 10px;
+        font-size: 12px;
+    }
+
+    .bottom-area {
+        padding: 0 8px;
+        margin-top: 14px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- AÇILIŞ EKRANI -->
+<section id="startScreen" class="screen active">
+
+    <div class="mascot">🧸🌈</div>
+
+    <h1>Minik Hafıza</h1>
+
+    <p class="subtitle">
+        Eğlen, eşleştir ve İngilizce öğren! 🎈
+    </p>
+
+    <h2>Kaç kartla oynamak istersin?</h2>
+
+    <div class="levels">
+
+        <button class="level-btn" onclick="startGame(4)">
+            🟢 4 × 4
+            <small>Kolay - 16 Kart</small>
+        </button>
+
+        <button class="level-btn" onclick="startGame(6)">
+            🟡 6 × 6
+            <small>Orta - 36 Kart</small>
+        </button>
+
+        <button class="level-btn" onclick="startGame(8)">
+            🔴 8 × 8
+            <small>Zor - 64 Kart</small>
+        </button>
+
+    </div>
+
+</section>
+
+
+<!-- OYUN EKRANI -->
+<section id="gameScreen" class="screen">
+
+    <div class="topbar">
+
+        <button class="small-btn" onclick="goHome()">
+            🏠 Menü
+        </button>
+
+        <strong>🧸 Minik Hafıza</strong>
+
+        <button class="small-btn" onclick="newGame()">
+            🔄 Yeni Oyun
+        </button>
+
+    </div>
+
+    <div class="stats">
+
+        <div class="stat">
+            🎯 Hamle: <span id="moves">0</span>
+        </div>
+
+        <div class="stat">
+            ⭐ Eşleşme: <span id="pairs">0</span>/<span id="totalPairs">8</span>
+        </div>
+
+        <div class="stat">
+            ⏱️ Süre: <span id="time">0</span> sn
+        </div>
+
+    </div>
+
+    <div id="board"></div>
+
+    <div id="message"></div>
+
+    <div class="game-buttons">
+
+        <button class="action-btn" onclick="newGame()">
+            🔄 Tekrar Oyna
+        </button>
+
+        <button class="action-btn secondary" onclick="toggleSound()">
+            🔊 <span id="soundText">Ses Açık</span>
+        </button>
+
+    </div>
+
+    <!-- ALT KATEGORİ MENÜSÜ -->
+    <div class="bottom-area">
+
+        <label class="category-label" for="category">
+            🎨 Kart Kategorisini Seç
+        </label>
+
+        <select id="category" onchange="changeCategory()">
+
+            <option value="fruits">🍎 Meyveler</option>
+
+            <option value="animals">🐻 Hayvanlar</option>
+
+            <option value="numbers">🔢 Rakamlar</option>
+
+        </select>
+
+        <div class="hint">
+            Bir karta dokun, İngilizcesini dinle ve eşini bul! 💖
+        </div>
+
+    </div>
+
+</section>
+
+
+<script>
+
+// ------------------------------------
+// KATEGORİLER
+// ------------------------------------
+
+const categories = {
+
+    fruits: [
+
+        ["🍎","Apple"],
+        ["🍐","Pear"],
+        ["🍊","Orange"],
+        ["🍋","Lemon"],
+        ["🍌","Banana"],
+        ["🍉","Watermelon"],
+        ["🍇","Grapes"],
+        ["🍓","Strawberry"],
+        ["🫐","Blueberry"],
+        ["🍒","Cherry"],
+        ["🍑","Peach"],
+        ["🥭","Mango"],
+        ["🍍","Pineapple"],
+        ["🥝","Kiwi"],
+        ["🥥","Coconut"],
+        ["🍈","Melon"],
+        ["🍏","Green apple"],
+        ["🍅","Tomato"],
+        ["🥑","Avocado"],
+        ["🫒","Olive"],
+        ["🍋","Lime"],
+        ["🍒","Red cherry"],
+        ["🍇","Black grapes"],
+        ["🍓","Wild strawberry"],
+        ["🍑","Nectarine"],
+        ["🍐","Green pear"],
+        ["🥭","Papaya"],
+        ["🍍","Sweet pineapple"],
+        ["🍉","Sweet melon"],
+        ["🫐","Blue berry"],
+        ["🍌","Yellow banana"],
+        ["🍊","Mandarin"],
+        ["🥝","Green kiwi"],
+        ["🥥","Fresh coconut"],
+        ["🍏","Green fruit"],
+        ["🍎","Red apple"]
+
+    ],
+
+    animals: [
+
+        ["🐶","Dog"],
+        ["🐱","Cat"],
+        ["🐭","Mouse"],
+        ["🐹","Hamster"],
+        ["🐰","Rabbit"],
+        ["🦊","Fox"],
+        ["🐻","Bear"],
+        ["🐼","Panda"],
+        ["🐨","Koala"],
+        ["🐯","Tiger"],
+        ["🦁","Lion"],
+        ["🐮","Cow"],
+        ["🐷","Pig"],
+        ["🐸","Frog"],
+        ["🐵","Monkey"],
+        ["🐔","Chicken"],
+        ["🐧","Penguin"],
+        ["🐦","Bird"],
+        ["🦆","Duck"],
+        ["🦉","Owl"],
+        ["🦋","Butterfly"],
+        ["🐢","Turtle"],
+        ["🐍","Snake"],
+        ["🐙","Octopus"],
+        ["🐬","Dolphin"],
+        ["🐳","Whale"],
+        ["🦈","Shark"],
+        ["🐠","Fish"],
+        ["🦀","Crab"],
+        ["🐴","Horse"],
+        ["🐑","Sheep"],
+        ["🐘","Elephant"],
+        ["🦒","Giraffe"],
+        ["🦓","Zebra"],
+        ["🦛","Hippo"],
+        ["🐪","Camel"],
+        ["🦚","Peacock"],
+        ["🦜","Parrot"],
+        ["🦔","Hedgehog"],
+        ["🐿️","Squirrel"],
+        ["🦝","Raccoon"],
+        ["🦌","Deer"],
+        ["🐺","Wolf"],
+        ["🦏","Rhino"],
+        ["🦩","Flamingo"]
+
+    ]
+
+};
+
+
+// ------------------------------------
+// OYUN DEĞİŞKENLERİ
+// ------------------------------------
+
+let gridSize = 4;
+let cards = [];
+let firstCard = null;
+let secondCard = null;
+let lockBoard = false;
+
+let moves = 0;
+let matchedPairs = 0;
+let totalPairs = 8;
+
+let seconds = 0;
+let timer = null;
+let gameStarted = false;
+
+let soundEnabled = true;
+let currentCategory = "fruits";
+
+
+// ------------------------------------
+// YARDIMCI FONKSİYONLAR
+// ------------------------------------
+
+function shuffle(array) {
+
+    const result = [...array];
+
+    for (let i = result.length - 1; i > 0; i--) {
+
+        const j = Math.floor(Math.random() * (i + 1));
+
+        [result[i], result[j]] =
+        [result[j], result[i]];
+
+    }
+
+    return result;
+}
+
+
+function randomNumberCards(pairCount) {
+
+    const numbers = [];
+
+    while (numbers.length < pairCount) {
+
+        const n = Math.floor(Math.random() * 9999) + 1;
+
+        if (!numbers.includes(n)) {
+            numbers.push(n);
+        }
+
+    }
+
+    return numbers.map(n => [String(n), String(n)]);
+
+}
+
+
+function getCards(pairCount) {
+
+    let source;
+
+    if (currentCategory === "numbers") {
+
+        source = randomNumberCards(pairCount);
+
+    } else {
+
+        source = shuffle(categories[currentCategory])
+                 .slice(0, pairCount);
+
+    }
+
+    const result = [];
+
+    source.forEach((item, index) => {
+
+        result.push({
+            id: index,
+            image: item[0],
+            word: item[1],
+            uniqueId: index
+        });
+
+        result.push({
+            id: index,
+            image: item[0],
+            word: item[1],
+            uniqueId: index
+        });
+
+    });
+
+    return shuffle(result);
+
+}
+
+
+// ------------------------------------
+// OYUN BAŞLATMA
+// ------------------------------------
+
+function startGame(size) {
+
+    gridSize = size;
+
+    document.getElementById("startScreen")
+        .classList.remove("active");
+
+    document.getElementById("gameScreen")
+        .classList.add("active");
+
+    totalPairs = (size * size) / 2;
+
+    document.getElementById("totalPairs").textContent =
+        totalPairs;
+
+    newGame();
+
+}
+
+
+// ------------------------------------
+// YENİ OYUN
+// ------------------------------------
+
+function newGame() {
+
+    clearInterval(timer);
+
+    moves = 0;
+    matchedPairs = 0;
+    seconds = 0;
+
+    firstCard = null;
+    secondCard = null;
+    lockBoard = false;
+
+    gameStarted = false;
+
+    document.getElementById("moves").textContent = 0;
+    document.getElementById("pairs").textContent = 0;
+    document.getElementById("time").textContent = 0;
+
+    document.getElementById("message").textContent = "";
+
+    cards = getCards(totalPairs);
+
+    createBoard();
+
+}
+
+
+// ------------------------------------
+// KARTLARI OLUŞTUR
+// ------------------------------------
+
+function createBoard() {
+
+    const board = document.getElementById("board");
+
+    board.innerHTML = "";
+
+    board.style.gridTemplateColumns =
+        `repeat(${gridSize}, minmax(0, 1fr))`;
+
+    cards.forEach((card, index) => {
+
+        const button = document.createElement("button");
+
+        button.className = "card";
+
+        button.type = "button";
+
+        button.dataset.index = index;
+
+        button.setAttribute(
+            "aria-label",
+            "Kapalı kart"
+        );
+
+        const inner = document.createElement("div");
+
+        inner.className = "card-inner";
+
+        const back = document.createElement("div");
+
+        back.className = "card-back";
+
+        back.textContent = "★";
+
+        const front = document.createElement("div");
+
+        front.className = "card-front";
+
+        const picture = document.createElement("div");
+
+        picture.className = "picture";
+
+        picture.textContent = card.image;
+
+        front.appendChild(picture);
+
+        inner.appendChild(back);
+        inner.appendChild(front);
+
+        button.appendChild(inner);
+
+        button.addEventListener("click", () => {
+
+            flipCard(button, card);
+
+        });
+
+        board.appendChild(button);
+
+    });
+
+}
+
+
+// ------------------------------------
+// KART AÇMA
+// ------------------------------------
+
+function flipCard(element, card) {
+
+    if (lockBoard) return;
+
+    if (element.classList.contains("open")) return;
+
+    if (element.classList.contains("matched")) return;
+
+    if (secondCard) return;
+
+    if (!gameStarted) {
+
+        gameStarted = true;
+
+        timer = setInterval(() => {
+
+            seconds++;
+
+            document.getElementById("time").textContent =
+                seconds;
+
+        }, 1000);
+
+    }
+
+    element.classList.add("open");
+
+    // İngilizce kelimeyi oku
+    speak(card.word);
+
+    if (!firstCard) {
+
+        firstCard = {
+            element: element,
+            card: card
+        };
+
+        return;
+
+    }
+
+    secondCard = {
+        element: element,
+        card: card
+    };
+
+    moves++;
+
+    document.getElementById("moves").textContent =
+        moves;
+
+    checkMatch();
+
+}
+
+
+// ------------------------------------
+// EŞLEŞTİRME KONTROLÜ
+// ------------------------------------
+
+function checkMatch() {
+
+    if (firstCard.card.id === secondCard.card.id) {
+
+        // DOĞRU EŞLEŞME
+
+        firstCard.element.classList.remove("open");
+        secondCard.element.classList.remove("open");
+
+        firstCard.element.classList.add("matched");
+        secondCard.element.classList.add("matched");
+
+        matchedPairs++;
+
+        document.getElementById("pairs").textContent =
+            matchedPairs;
+
+        firstCard = null;
+        secondCard = null;
+
+        if (matchedPairs === totalPairs) {
+
+            clearInterval(timer);
+
+            document.getElementById("message").textContent =
+                "🎉 Harikasın! Bütün kartları buldun! 🏆";
+
+            speak("Excellent! You found all the pairs!");
+
+        } else {
+
+            document.getElementById("message").textContent =
+                "⭐ Harika! Bir çift daha buldun!";
+
+            setTimeout(() => {
+
+                document.getElementById("message").textContent =
+                    "";
+
+            }, 1200);
+
+        }
+
+    } else {
+
+        // YANLIŞ EŞLEŞME
+
+        lockBoard = true;
+
+        const first = firstCard;
+        const second = secondCard;
+
+        setTimeout(() => {
+
+            first.element.classList.remove("open");
+
+            second.element.classList.remove("open");
+
+            firstCard = null;
+            secondCard = null;
+
+            lockBoard = false;
+
+        }, 1000);
+
+    }
+
+}
+
+
+// ------------------------------------
+// İNGİLİZCE SESLENDİRME
+// ------------------------------------
+
+function speak(word) {
+
+    if (!soundEnabled) return;
+
+    if (!("speechSynthesis" in window)) return;
+
+    window.speechSynthesis.cancel();
+
+    const utterance =
+        new SpeechSynthesisUtterance(word);
+
+    utterance.lang = "en-US";
+
+    utterance.rate = 0.75;
+
+    utterance.pitch = 1.05;
+
+    utterance.volume = 1;
+
+    window.speechSynthesis.speak(utterance);
+
+}
+
+
+// ------------------------------------
+// SES AÇ / KAPAT
+// ------------------------------------
+
+function toggleSound() {
+
+    soundEnabled = !soundEnabled;
+
+    document.getElementById("soundText").textContent =
+        soundEnabled ? "Ses Açık" : "Ses Kapalı";
+
+    if (!soundEnabled &&
+        "speechSynthesis" in window) {
+
+        window.speechSynthesis.cancel();
+
+    }
+
+}
+
+
+// ------------------------------------
+// KATEGORİ DEĞİŞTİRME
+// ------------------------------------
+
+function changeCategory() {
+
+    currentCategory =
+        document.getElementById("category").value;
+
+    newGame();
+
+}
+
+
+// ------------------------------------
+// ANA MENÜ
+// ------------------------------------
+
+function goHome() {
+
+    clearInterval(timer);
+
+    if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+    }
+
+    document.getElementById("gameScreen")
+        .classList.remove("active");
+
+    document.getElementById("startScreen")
+        .classList.add("active");
+
+}
+
+
+// ------------------------------------
+// İLK AÇILIŞ
+// ------------------------------------
+
+document.getElementById("category").value =
+    currentCategory;
+
+</script>
+
+</body>
+</html>
+```
